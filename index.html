@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Lái Xe Ô Tô PC - Next-Gen Graphics & Sound</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #050811;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        /* Thế giới Game & Môi trường */
+        #game-world {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: linear-gradient(to right, 
+                #0a140d 0%, #142a12 18%, 
+                #222 18%, #1a1a1a 20%, 
+                #1a1a1a 80%, 
+                #222 82%, #142a12 82%, #0a140d 100%);
+            display: flex;
+            justify-content: center;
+        }
+
+        /* Đường đua Asphalt */
+        #track {
+            position: relative;
+            width: 640px;
+            height: 100%;
+            background: #171d22;
+            background-image: 
+                radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 0);
+            background-size: 6px 6px;
+            border-left: 14px dashed #f1c40f;
+            border-right: 14px dashed #f1c40f;
+            box-shadow: inset 0 0 100px rgba(0,0,0,0.9), 0 0 80px rgba(0,0,0,0.95);
+            overflow: hidden;
+        }
+
+        .shake {
+            animation: shake 0.3s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-3px, 0, 0); }
+            20%, 80% { transform: translate3d(5px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-8px, 0, 0); }
+            40%, 60% { transform: translate3d(8px, 0, 0); }
+        }
+
+        /* Vạch kẻ đường */
+        .lane-line {
+            position: absolute;
+            width: 10px;
+            height: 100px;
+            background: linear-gradient(to bottom, #ffffff, #a4b0be);
+            border-radius: 5px;
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.5);
+        }
+
+        /* XE NGƯỜI CHƠI */
+        #player-car {
+            position: absolute;
+            left: 280px;
+            width: 80px;
+            height: 150px;
+            z-index: 10;
+            transition: transform 0.1s cubic-bezier(0.25, 1, 0.5, 1);
+            filter: drop-shadow(0 15px 15px rgba(0,0,0,0.8));
+            background: url('https://cdn2.fptshop.com.vn/unsafe/1920x0/filters:format(webp):quality(75)/2023_11_13_638355086581848214_game-dua-xe_.jpg') no-repeat center / contain;
+        }
+
+        .car-body {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to right, #900c3f, #c70039 30%, #f53b57 50%, #c70039 70%, #900c3f);
+            border-radius: 20px 20px 14px 14px;
+            box-shadow: inset 0 0 12px rgba(0,0,0,0.6);
+        }
+
+        .racing-stripe {
+            position: absolute;
+            top: 0; left: 35px;
+            width: 10px; height: 100%;
+            background: rgba(255,255,255,0.8);
+            border-left: 2px solid #111;
+            border-right: 2px solid #111;
+        }
+
+        .car-hood { position: absolute; top: 0; width: 100%; height: 45px; }
+        .front-grill {
+            position: absolute; top: 4px; left: 18px; width: 44px; height: 8px;
+            background: #111; border-radius: 4px; border: 1px solid #444;
+        }
+        .hood-vent {
+            position: absolute; top: 22px; width: 14px; height: 12px;
+            background: #111; border-radius: 2px;
+        }
+        .hood-vent.left { left: 14px; transform: skewX(-10deg); }
+        .hood-vent.right { right: 14px; transform: skewX(10deg); }
+
+        .car-headlight {
+            position: absolute; top: 2px; width: 18px; height: 8px;
+            background: #fff; border-radius: 3px; box-shadow: 0 0 12px #fff;
+        }
+        .car-headlight.left { left: 5px; }
+        .car-headlight.right { right: 5px; }
+        .headlight-beam {
+            position: absolute; top: -200px; width: 60px; height: 200px;
+            background: linear-gradient(to top, rgba(255,255,255,0.45), transparent);
+            clip-path: polygon(20% 100%, 80% 100%, 100% 0, 0 0);
+            pointer-events: none;
+        }
+        .headlight-beam.left { left: -12px; }
+        .headlight-beam.right { right: -12px; }
+
+        .car-cabin {
+            position: absolute; top: 42px; left: 10px; width: 60px; height: 65px;
+            background: #111; border-radius: 12px 12px 6px 6px; overflow: hidden; border: 1px solid #333;
+        }
+        .windshield-front {
+            position: absolute; top: 0; width: 100%; height: 24px;
+            background: linear-gradient(to bottom, #1e272e, #485460); border-bottom: 2px solid #222;
+        }
+        .car-roof {
+            position: absolute; top: 24px; left: 5px; width: 50px; height: 25px;
+            background: linear-gradient(to right, #700, #c00, #700); border-radius: 3px;
+        }
+        .windshield-rear {
+            position: absolute; bottom: 0; width: 100%; height: 16px;
+            background: linear-gradient(to top, #1e272e, #34495e);
+        }
+
+        .mirror { position: absolute; top: 48px; width: 10px; height: 6px; background: #900c3f; }
+        .mirror.left { left: -8px; border-radius: 4px 0 0 4px; }
+        .mirror.right { right: -8px; border-radius: 0 4px 4px 0; }
+
+        .spoiler {
+            position: absolute; bottom: 4px; left: 6px; width: 68px; height: 10px;
+            background: #111; border-radius: 3px; box-shadow: 0 2px 5px rgba(0,0,0,0.5);
+        }
+        .car-taillight {
+            position: absolute; bottom: 0px; width: 22px; height: 6px;
+            background: #ff1744; box-shadow: 0 0 15px #ff1744;
+        }
+        .car-taillight.left { left: 6px; }
+        .car-taillight.right { right: 6px; }
+
+        .car-wheel {
+            position: absolute; width: 12px; height: 28px; background: #111;
+            border-radius: 4px; border: 1px solid #333; box-shadow: inset 0 0 4px #000;
+        }
+        .car-wheel::after {
+            content: ''; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 4px; height: 12px; background: #e1b12c; border-radius: 1px;
+        }
+        .car-wheel.top-left { top: 18px; left: -8px; }
+        .car-wheel.top-right { top: 18px; right: -8px; }
+        .car-wheel.bottom-left { bottom: 18px; left: -8px; }
+        .car-wheel.bottom-right { bottom: 18px; right: -8px; }
+
+        .nitro-flame {
+            display: none; position: absolute; bottom: -35px; left: 26px;
+            width: 28px; height: 35px;
+            background: linear-gradient(to bottom, #00d2d3, #ff9f43, transparent);
+            clip-path: polygon(20% 0%, 80% 0%, 100% 100%, 50% 85%, 0 100%);
+            filter: drop-shadow(0 0 10px #00d2d3);
+            animation: flame 0.08s infinite alternate;
+        }
+        @keyframes flame { 0% { transform: scaleY(1); } 100% { transform: scaleY(1.3); } }
+
+        #shield-bubble {
+            display: none; position: absolute; top: -15px; left: -15px;
+            width: 110px; height: 180px; border-radius: 50%;
+            border: 3px solid #00d2d3; box-shadow: 0 0 20px #00d2d3, inset 0 0 20px #00d2d3;
+            animation: pulseShield 1s infinite alternate; pointer-events: none;
+        }
+        @keyframes pulseShield { 0% { opacity: 0.6; } 100% { opacity: 1; } }
+
+        /* CHƯỚNG NGẠI VẬT & ITEMS */
+        .obstacle {
+            position: absolute; width: 80px; height: 150px; z-index: 9;
+            filter: drop-shadow(0 10px 8px rgba(0,0,0,0.6));
+        }
+        .item {
+            position: absolute; width: 40px; height: 40px; border-radius: 50%; z-index: 8;
+            display: flex; justify-content: center; align-items: center; font-weight: bold;
+            box-shadow: 0 0 15px rgba(255,255,255,0.8); animation: bounceItem 0.6s infinite alternate;
+        }
+        .item.coin { background: radial-gradient(circle, #f1c40f, #f39c12); color: #fff; font-size: 20px; border: 2px solid #fff; }
+        .item.shield { background: radial-gradient(circle, #00d2d3, #54a0ff); color: #fff; font-size: 18px; border: 2px solid #fff; }
+        @keyframes bounceItem { 0% { transform: scale(0.9); } 100% { transform: scale(1.1); } }
+
+        /* Giao diện HUD */
+        #hud {
+            position: absolute; top: 25px; left: 25px; color: #fff;
+            background: rgba(15, 23, 42, 0.85); padding: 20px 30px; border-radius: 16px;
+            border: 1px solid rgba(255, 255, 255, 0.15); backdrop-filter: blur(12px);
+            box-shadow: 0 20px 30px rgba(0,0,0,0.5); z-index: 100;
+        }
+        #hud .title { font-size: 11px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; }
+        #hud .value { font-size: 28px; font-weight: 900; color: #00d2d3; margin-bottom: 8px; }
+
+        /* Game Over Screen */
+        #game-over {
+            display: none; position: absolute; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(10, 10, 15, 0.92); flex-direction: column; justify-content: center;
+            align-items: center; z-index: 1000; backdrop-filter: blur(10px);
+        }
+        #game-over h1 {
+            font-size: 64px; font-weight: 900; background: linear-gradient(to right, #ff4757, #ff6b81);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 15px;
+        }
+        #game-over p { font-size: 22px; color: #cbd5e1; margin-bottom: 30px; }
+        #game-over button {
+            padding: 16px 45px; font-size: 18px; font-weight: 700;
+            background: linear-gradient(135deg, #10b981, #059669); color: white;
+            border: none; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 10px 25px rgba(16, 185, 129, 0.4); transition: all 0.2s ease;
+        }
+        #game-over button:hover { transform: translateY(-3px) scale(1.03); box-shadow: 0 15px 30px rgba(16, 185, 129, 0.6); }
+    </style>
+</head>
+<body>
+
+    <div id="game-world">
+        <div id="hud">
+            <div class="title">Score</div>
+            <div class="value" id="score">0</div>
+            <div class="title">Speed</div>
+            <div class="value" id="speed" style="color: #ff9f43;">120 <span style="font-size: 14px;">KM/H</span></div>
+            <div class="title" style="margin-top: 5px;">Controls</div>
+            <div style="font-size: 12px; color: #cbd5e1;">A/D hoặc ⬅️/➡️ : Rẽ<br>SPACE / ⬆️ : Nitro Boost</div>
+        </div>
+
+        <div id="track">
+            <div id="player-car">
+                <div id="shield-bubble"></div>
+                <div class="car-body"></div>
+                <div class="racing-stripe"></div>
+                <div class="car-wheel top-left"></div>
+                <div class="car-wheel top-right"></div>
+                <div class="car-wheel bottom-left"></div>
+                <div class="car-wheel bottom-right"></div>
+                <div class="car-headlight left"><div class="headlight-beam left"></div></div>
+                <div class="car-headlight right"><div class="headlight-beam right"></div></div>
+                <div class="car-taillight left"></div>
+                <div class="car-taillight right"></div>
+                <div class="car-hood">
+                    <div class="front-grill"></div>
+                    <div class="hood-vent left"></div>
+                    <div class="hood-vent right"></div>
+                </div>
+                <div class="mirror left"></div>
+                <div class="mirror right"></div>
+                <div class="car-cabin">
+                    <div class="windshield-front"></div>
+                    <div class="car-roof"></div>
+                    <div class="windshield-rear"></div>
+                </div>
+                <div class="spoiler"></div>
+                <div class="nitro-flame" id="nitro-flame"></div>
+            </div>
+        </div>
+
+        <div id="game-over">
+            <h1>CRASHED!</h1>
+            <p>Điểm số đạt được: <span id="final-score" style="color: #00d2d3; font-weight: bold;">0</span></p>
+            <button onclick="restartGame()">CHƠI LẠI</button>
+        </div>
+    </div>
+
+    <script>
+        let audioCtx = null;
+        let engineOsc = null;
+        let engineGain = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            if (!engineOsc && audioCtx) {
+                engineOsc = audioCtx.createOscillator();
+                engineGain = audioCtx.createGain();
+                engineOsc.type = 'sawtooth';
+                engineOsc.frequency.setValueAtTime(60, audioCtx.currentTime);
+                engineGain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                engineOsc.connect(engineGain);
+                engineGain.connect(audioCtx.destination);
+                engineOsc.start();
+            }
+        }
+
+        function playSound(freq, type, duration, gainVal = 0.1) {
+            if (!audioCtx) return;
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        const track = document.getElementById('track');
+        const playerCar = document.getElementById('player-car');
+        const nitroFlame = document.getElementById('nitro-flame');
+        const shieldBubble = document.getElementById('shield-bubble');
+        const scoreElement = document.getElementById('score');
+        const speedElement = document.getElementById('speed');
+        const gameOverScreen = document.getElementById('game-over');
+        const finalScoreElement = document.getElementById('final-score');
+
+        const trackWidth = 640;
+        const carWidth = 80;
+        const carHeight = 150;
+
+        let playerX = 280;
+        let playerY = window.innerHeight - carHeight - 40;
+        let playerSpeed = 12;
+        let score = 0;
+        let baseSpeed = 10;
+        let gameSpeed = 10;
+        let isNitro = false;
+        let hasShield = false;
+        let animationFrameId = null;
+        let spawnInterval = null;
+        let isGameOver = false;
+
+        let keys = { ArrowLeft: false, ArrowRight: false, a: false, d: false, ArrowUp: false, ' ': false };
+
+        const lines = [];
+        function createLanes() {
+            [210, 420].forEach(laneX => {
+                for (let i = 0; i < 6; i++) {
+                    const line = document.createElement('div');
+                    line.classList.add('lane-line');
+                    line.style.left = laneX - 5 + 'px';
+                    line.y = i * 160;
+                    line.style.top = line.y + 'px';
+                    track.appendChild(line);
+                    lines.push(line);
+                }
+            });
+        }
+        createLanes();
+
+        let obstacles = [];
+        let items = [];
+
+        window.addEventListener('keydown', e => { 
+            if (e.key in keys) keys[e.key] = true; 
+            initAudio();
+        });
+        window.addEventListener('keyup', e => { 
+            if (e.key in keys) keys[e.key] = false; 
+        });
+
+        function spawnObstacle() {
+            if (isGameOver) return;
+            const obstacle = document.createElement('div');
+            obstacle.classList.add('obstacle');
+            
+            const lanes = [65, 280, 495];
+            const randomX = lanes[Math.floor(Math.random() * lanes.length)];
+            
+            obstacle.x = randomX;
+            obstacle.y = -carHeight - 50;
+            obstacle.style.left = obstacle.x + 'px';
+            obstacle.style.top = obstacle.y + 'px';
+            
+            const carThemes = [
+                { main: 'linear-gradient(to right, #0f2027, #203a43, #2c5364)', roof: '#203a43', light: '#00d2d3' },
+                { main: 'linear-gradient(to right, #ff8008, #ffc837, #ff8008)', roof: '#ff8008', light: '#fff' },
+                { main: 'linear-gradient(to right, #4776e6, #8e54e9, #4776e6)', roof: '#4776e6', light: '#18dcff' }
+            ];
+            const theme = carThemes[Math.floor(Math.random() * carThemes.length)];
+
+            obstacle.innerHTML = `
+                <div class="car-body" style="background: ${theme.main}"></div>
+                <div class="car-wheel top-left"></div><div class="car-wheel top-right"></div>
+                <div class="car-wheel bottom-left"></div><div class="car-wheel bottom-right"></div>
+                <div class="car-taillight left" style="top: 0; bottom: auto; background: ${theme.light}"></div>
+                <div class="car-taillight right" style="top: 0; bottom: auto; background: ${theme.light}"></div>
+                <div class="car-cabin">
+                    <div class="windshield-rear" style="top:0; height:20px;"></div>
+                    <div class="car-roof" style="background: ${theme.roof}"></div>
+                    <div class="windshield-front" style="bottom:0; top:auto; height:20px;"></div>
+                </div>
+            `;
+            track.appendChild(obstacle);
+            obstacles.push(obstacle);
+
+            if (Math.random() < 0.4) spawnItem();
+        }
+
+        function spawnItem() {
+            const item = document.createElement('div');
+            const isShield = Math.random() < 0.2;
+            item.classList.add('item', isShield ? 'shield' : 'coin');
+            item.type = isShield ? 'shield' : 'coin';
+            item.innerHTML = isShield ? '🛡️' : '🪙';
+
+            const lanes = [85, 300, 515];
+            item.x = lanes[Math.floor(Math.random() * lanes.length)];
+            item.y = -100;
+            item.style.left = item.x + 'px';
+            item.style.top = item.y + 'px';
+
+            track.appendChild(item);
+            items.push(item);
+        }
+
+        function update() {
+            if (isGameOver) return;
+
+            if (keys[' '] || keys.ArrowUp) {
+                isNitro = true;
+                gameSpeed = baseSpeed * 1.6;
+                nitroFlame.style.display = 'block';
+                playSound(300, 'sawtooth', 0.1, 0.05);
+            } else {
+                isNitro = false;
+                gameSpeed = baseSpeed;
+                nitroFlame.style.display = 'none';
+            }
+
+            if (engineOsc && audioCtx) {
+                engineOsc.frequency.setValueAtTime(50 + gameSpeed * 4, audioCtx.currentTime);
+            }
+
+            if ((keys.ArrowLeft || keys.a) && playerX > 15) {
+                playerX -= playerSpeed;
+                playerCar.style.transform = 'rotate(-8deg) skewX(-2deg)';
+            } else if ((keys.ArrowRight || keys.d) && playerX < trackWidth - carWidth - 15) {
+                playerX += playerSpeed;
+                playerCar.style.transform = 'rotate(8deg) skewX(2deg)';
+            } else {
+                playerCar.style.transform = 'rotate(0deg)';
+            }
+            
+            playerCar.style.left = playerX + 'px';
+            playerCar.style.top = playerY + 'px';
+
+            lines.forEach(line => {
+                line.y += gameSpeed;
+                if (line.y >= window.innerHeight) line.y = -100;
+                line.style.top = line.y + 'px';
+            });
+
+            // Xử lý Vật Phẩm
+            for (let i = items.length - 1; i >= 0; i--) {
+                let item = items[i];
+                item.y += gameSpeed - 2;
+                item.style.top = item.y + 'px';
+
+                if (
+                    playerX < item.x + 40 && playerX + carWidth > item.x &&
+                    playerY < item.y + 40 && playerY + carHeight > item.y
+                ) {
+                    if (item.type === 'coin') {
+                        score += 50;
+                        playSound(800, 'sine', 0.15, 0.2);
+                    } else if (item.type === 'shield') {
+                        hasShield = true;
+                        shieldBubble.style.display = 'block';
+                        playSound(600, 'triangle', 0.3, 0.2);
+                    }
+                    scoreElement.innerText = score;
+                    item.remove();
+                    items.splice(i, 1);
+                    continue;
+                }
+
+                if (item.y > window.innerHeight) {
+                    item.remove();
+                    items.splice(i, 1);
+                }
+            }
+
+            // Xử lý Chướng Ngại Vật
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                let obs = obstacles[i];
+                obs.y += gameSpeed - 4;
+                obs.style.top = obs.y + 'px';
+
+                const pRect = { x: playerX, y: playerY, w: carWidth, h: carHeight };
+                const oRect = { x: obs.x, y: obs.y, w: carWidth, h: carHeight };
+
+                if (
+                    pRect.x < oRect.x + oRect.w && pRect.x + pRect.w > oRect.x &&
+                    pRect.y < oRect.y + oRect.h && pRect.y + pRect.h > oRect.y
+                ) {
+                    if (hasShield) {
+                        hasShield = false;
+                        shieldBubble.style.display = 'none';
+                        obs.remove();
+                        obstacles.splice(i, 1);
+                        playSound(150, 'sawtooth', 0.3, 0.3);
+                        track.classList.add('shake');
+                        setTimeout(() => track.classList.remove('shake'), 300);
+                        continue;
+                    } else {
+                        endGame();
+                        return;
+                    }
+                }
+
+                if (obs.y > window.innerHeight) {
+                    obs.remove();
+                    obstacles.splice(i, 1);
+                    score += 10;
+                    scoreElement.innerText = score;
+
+                    if (score % 60 === 0) {
+                        baseSpeed += 1;
+                    }
+                }
+            }
+
+            speedElement.innerHTML = `${Math.floor(120 + (gameSpeed - 10) * 10)} <span style="font-size: 14px;">KM/H</span>`;
+            animationFrameId = requestAnimationFrame(update);
+        }
+
+        function startGame() {
+            isGameOver = false;
+            score = 0;
+            baseSpeed = 10;
+            gameSpeed = 10;
+            playerX = 280;
+            playerY = window.innerHeight - carHeight - 40;
+            hasShield = false;
+            shieldBubble.style.display = 'none';
+            playerCar.style.left = playerX + 'px';
+            playerCar.style.top = playerY + 'px';
+            scoreElement.innerText = score;
+            gameOverScreen.style.display = 'none';
+
+            obstacles.forEach(obs => obs.remove());
+            items.forEach(it => it.remove());
+            obstacles = [];
+            items = [];
+
+            if (spawnInterval) clearInterval(spawnInterval);
+            spawnInterval = setInterval(spawnObstacle, 1200);
+
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            animationFrameId = requestAnimationFrame(update);
+        }
+
+        function endGame() {
+            isGameOver = true;
+            if (spawnInterval) clearInterval(spawnInterval);
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            playSound(100, 'sawtooth', 0.8, 0.5);
+            track.classList.add('shake');
+            setTimeout(() => track.classList.remove('shake'), 400);
+            
+            finalScoreElement.innerText = score;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        function restartGame() {
+            initAudio();
+            startGame();
+        }
+
+        window.addEventListener('resize', () => {
+            playerY = window.innerHeight - carHeight - 40;
+            if (playerCar) playerCar.style.top = playerY + 'px';
+        });
+
+        startGame();
+    </script>
+</body>
+</html> 
